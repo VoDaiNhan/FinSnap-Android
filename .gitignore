@@ -1,0 +1,25 @@
+# Gradle & Android Studio
+.gradle/
+build/
+**/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Backend SQLite database & logs
+backend/data/*.db
+backend/data/*.db-wal
+backend/data/*.db-shm
+backend/node_modules/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

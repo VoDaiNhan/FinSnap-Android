@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinSnap — Interactive UI Preview (Calm Editorial Ledger)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Light Theme — Warm Paper & Deep Forest (DESIGN.md) */
+      --bg-page: #eae8e1;
+      --bg: #f6f5f1;
+      --surface-low: #ffffff;
+      --surface-track: #efede7;
+      --surface-high: #e8e5dd;
+      --primary: #134e3a;
+      --on-primary: #ffffff;
+      --primary-container: #d8ece3;
+      --on-primary-container: #0a2e22;
+      --ink: #161a18;
+      --muted: #5a635e;
+      --hairline: #e1dfd8;
+      --income: #0f7a52;
+      --income-container: #e0f2ea;
+      --expense: #b8422b;
+      --expense-container: #f9e5e0;
+      --warning: #9e6312;
+      --frame-border: #d5d2c9;
+      --frame-shadow: 0 24px 60px rgba(22, 26, 24, 0.14);
+    }
+
+    [data-theme="dark"] {
+      /* Dark Theme — Slate & Sage (DESIGN.md) */
+      --bg-page: #090d0b;
+      --bg: #0f1412;
+      --surface-low: #161d1a;
+      --surface-track: #1e2723;
+      --surface-high: #26312c;
+      --primary: #69c9a0;
+      --on-primary: #08281d;
+      --primary-container: #173b2e;
+      --on-primary-container: #c2ebda;
+      --ink: #edf2ef;
+      --muted: #98a69f;
+      --hairline: #2a3530;
+      --income: #69c9a0;
+      --income-container: #153629;
+      --expense: #f08a74;
+      --expense-container: #3f211b;
+      --warning: #e9b866;
+      --frame-border: #26312c;
+      --frame-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-page);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .tnum {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum" 1;
+    }
+
+    .workspace {
+      display: flex;
+      align-items: flex-start;
+      gap: 32px;
+      max-width: 920px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    /* Subtle Editorial Companion Panel */
+    .inspector {
+      width: 280px;
+      flex-shrink: 0;
+      padding-top: 24px;
+    }
+
+    .inspector .eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .inspector h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .inspector p {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .swatch-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .swatch {
+      flex: 1;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--hairline);
+    }
+
+    .inspector-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .inspector-btn {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--hairline);
+      background: var(--surface-low);
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .inspector-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .notes {
+      border-top: 1px solid var(--hairline);
+      padding-top: 14px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+
+    .notes strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Android Phone Frame */
+    .phone {
+      width: 390px;
+      height: 820px;
+      background: var(--bg);
+      border-radius: 40px;
+      border: 6px solid var(--frame-border);
+      box-shadow: var(--frame-shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .status-bar {
+      height: 34px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    .screen {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 20px 24px;
+      scrollbar-width: none;
+    }
+
+    .screen::-webkit-scrollbar {
+      display: none;
+    }
+
+    .screen-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .screen-title {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .screen-subtitle {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .pill-outline-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--hairline);
+      background: transparent;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pill-outline-btn:hover {
+      background: var(--surface-track);
+    }
+
+    /* Editorial Panels */
+    .panel {
+      background: var(--surface-low);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 16px;
+      border: 1px solid var(--hairline);
+    }
+
+    .hero-panel {
+      background: var(--surface-low);
+      border-radius: 24px;
+      padding: 20px;
+      margin-bottom: 16px;
+      border: 1px solid var(--hairline);
+    }
+
+    .label-muted {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .hero-balance {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin: 4px 0 16px;
+      color: var(--ink);
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--hairline);
+      margin: 12px 0;
+    }
+
+    .metrics-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .metric-val {
+      font-size: 18px;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .income-text { color: var(--income); }
+    .expense-text { color: var(--expense); }
+    .warning-text { color: var(--warning); }
+    .primary-text { color: var(--primary); }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-primary, .btn-secondary {
+      flex: 1;
+      height: 44px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      border: none;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-primary:active, .btn-secondary:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--hairline);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-track);
+    }
+
+    /* Progress Meter */
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .progress-track {
+      height: 8px;
+      border-radius: 999px;
+      background: var(--surface-track);
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--primary);
+      transition: width 0.25s ease;
+    }
+
+    /* Bar Chart */
+    .chart-bars {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      height: 104px;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .bar-slot {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      position: relative;
+      cursor: default;
+    }
+
+    .bar-track {
+      width: 100%;
+      max-width: 24px;
+      height: 86px;
+      border-radius: 6px;
+      background: var(--surface-track);
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      width: 100%;
+      background: var(--primary);
+      border-radius: 6px;
+      transition: height 0.25s ease;
+    }
+
+    .bar-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Section Header */
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 18px 0 10px;
+    }
+
+    .section-head h2 {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .text-link {
+      background: none;
+      border: none;
+      color: var(--primary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Ledger Rows */
+    .ledger {
+      background: var(--surface-low);
+      border-radius: 18px;
+      border: 1px solid var(--hairline);
+      overflow: hidden;
+    }
+
+    .tx-row {
+      display: flex;
+      align-items: center;
+      padding: 13px 16px;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .tx-row:hover {
+      background: var(--surface-track);
+    }
+
+    .tx-row + .tx-row {
+      border-top: 1px solid var(--hairline);
+    }
+
+    .tx-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      background: var(--surface-track);
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-right: 12px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .tx-badge.income {
+      background: var(--income-container);
+      color: var(--income);
+    }
+
+    .tx-info {
+      flex: 1;
+      min-width: 0;
+      margin-right: 10px;
+    }
+
+    .tx-merchant {
+      font-size: 14.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .scan-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      flex-shrink: 0;
+    }
+
+    .tx-meta {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .tx-amount {
+      font-size: 13.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Inputs & Chips */
+    .input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--hairline);
+      background: var(--surface-low);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14px;
+      outline: none;
+      margin-bottom: 10px;
+    }
+
+    .input:focus {
+      border-color: var(--primary);
+    }
+
+    .chip-row {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+
+    .chip-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      padding: 7px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--hairline);
+      background: var(--surface-low);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    .segmented {
+      display: flex;
+      background: var(--surface-track);
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+
+    .seg-btn {
+      flex: 1;
+      padding: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--surface-low);
+      color: var(--ink);
+      border: 1px solid var(--hairline);
+    }
+
+    .ocr-box {
+      border: 1px dashed var(--hairline);
+      background: var(--surface-track);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .ocr-box-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--ink);
+    }
+
+    .scan-banner {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+      font-size: 12.5px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      font-weight: 500;
+    }
+
+    /* Slider */
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      margin: 8px 0;
+    }
+
+    /* Bottom Navigation Bar */
+    .nav-bar {
+      height: 70px;
+      border-top: 1px solid var(--hairline);
+      background: var(--surface-low);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      padding: 0 8px 6px;
+      flex-shrink: 0;
+    }
+
+    .nav-item {
+      flex: 1;
+      background: none;
+      border: none;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      padding: 6px 0;
+      font-size: 11px;
+      font-weight: 500;
+    }
+
+    .nav-item .nav-pill {
+      width: 52px;
+      height: 28px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s ease;
+    }
+
+    .nav-item.active {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .nav-item.active .nav-pill {
+      background: var(--primary-container);
+      color: var(--on-primary-container);
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--muted);
+    }
+
+    .empty-state h3 {
+      color: var(--ink);
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+
+    .empty-state p {
+      font-size: 13px;
+      margin-bottom: 16px;
+    }
+
+    /* Lock overlay */
+    .lock-overlay {
+      position: absolute;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px;
+      text-align: center;
+      z-index: 20;
+    }
+
+    .lock-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      background: var(--primary-container);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    /* Toast */
+    .toast {
+      position: absolute;
+      bottom: 82px;
+      left: 20px;
+      right: 20px;
+      background: var(--ink);
+      color: var(--bg);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 12.5px;
+      font-weight: 500;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 30;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 780px) {
+      body { padding: 0; background: var(--bg); }
+      .inspector { display: none; }
+      .workspace { gap: 0; max-width: 100%; }
+      .phone {
+        width: 100%;
+        height: 100vh;
+        border-radius: 0;
+        border: none;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="workspace">
+    <!-- Companion Inspector Panel -->
+    <aside class="inspector">
+      <div class="eyebrow">Android UI Preview · DESIGN.md</div>
+      <h1>FinSnap</h1>
+      <p>
+        Interactive browser prototype mirroring the Jetpack Compose screens in this repo.
+        Built with the <strong>Calm Editorial Ledger</strong> palette — zero purple gradients,
+        tabular numerals, and crisp 1dp hairlines.
+      </p>
+
+      <div class="swatch-row" title="Color tokens from DESIGN.md">
+        <div class="swatch" style="background: var(--bg);" title="Canvas"></div>
+        <div class="swatch" style="background: var(--primary);" title="Primary"></div>
+        <div class="swatch" style="background: var(--income);" title="Income"></div>
+        <div class="swatch" style="background: var(--expense);" title="Expense"></div>
+      </div>
+
+      <div class="inspector-actions">
+        <button class="inspector-btn" onclick="toggleTheme()">
+          <span>Toggle Light / Dark theme</span>
+          <span id="theme-badge">Light</span>
+        </button>
+        <button class="inspector-btn" onclick="fetchLiveRates()">
+          <span>Fetch live FX rates (API)</span>
+          <span>open.er-api</span>
+        </button>
+        <button class="inspector-btn" onclick="resetSeedData()">
+          <span>Reset sample ledger</span>
+          <span>↻</span>
+        </button>
+      </div>
+
+      <div class="notes">
+        <strong>Try these flows inside the phone:</strong><br />
+        • Tap <strong>Scan receipt</strong> to test the exact OCR parser logic on Vietnamese &amp; USD receipts.<br />
+        • Search &amp; filter in <strong>Activity</strong>; tap any row to edit or delete.<br />
+        • Slide the monthly budget &amp; convert currencies in <strong>Budget</strong>.<br />
+        • Toggle <strong>Biometric Lock</strong> or <strong>Export CSV</strong> in <strong>Settings</strong>.
+      </div>
+    </aside>
+
+    <!-- Phone Viewport -->
+    <main class="phone" id="phone">
+      <div class="status-bar">
+        <span class="tnum" id="clock">09:52</span>
+        <span style="font-size:11px; color: var(--muted);">FinSnap · M3</span>
+      </div>
+
+      <div class="screen" id="screen"></div>
+
+      <nav class="nav-bar" id="nav-bar">
+        <button class="nav-item active" data-tab="overview" onclick="navigate('overview')">
+          <span class="nav-pill" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          </span>
+          <span>Overview</span>
+        </button>
+        <button class="nav-item" data-tab="activity" onclick="navigate('activity')">
+          <span class="nav-pill" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M8 7h8"/><path d="M8 11h8"/><path d="M8 15h5"/></svg>
+          </span>
+          <span>Activity</span>
+        </button>
+        <button class="nav-item" data-tab="budget" onclick="navigate('budget')">
+          <span class="nav-pill" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+          </span>
+          <span>Budget</span>
+        </button>
+        <button class="nav-item" data-tab="settings" onclick="navigate('settings')">
+          <span class="nav-pill" aria-hidden="true">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+          </span>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="lock-overlay" id="lock-overlay" style="display:none;">
+        <div class="lock-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <h2 style="font-size:20px; margin-bottom:6px;">FinSnap is locked</h2>
+        <p style="font-size:13px; color:var(--muted); margin-bottom:22px;">
+          Verify your identity to access your ledger.
+        </p>
+        <button class="btn-primary" style="width:160px; flex:none;" onclick="unlockApp()">Unlock</button>
+      </div>
+
+      <div class="toast" id="toast"></div>
+    </main>
+  </div>
+
+  <script>
+    const CURRENCIES = {
+      VND: { code: "VND", symbol: "₫", decimals: 0 },
+      USD: { code: "USD", symbol: "$", decimals: 2 },
+      EUR: { code: "EUR", symbol: "€", decimals: 2 },
+      JPY: { code: "JPY", symbol: "¥", decimals: 0 },
+      SGD: { code: "SGD", symbol: "S$", decimals: 2 },
+      AUD: { code: "AUD", symbol: "A$", decimals: 2 }
+    };
+
+    const CATEGORIES = {
+      FOOD: { label: "Dining & Coffee", short: "Food", icon: "F", type: "EXPENSE" },
+      TRANSPORT: { label: "Transport & Fuel", short: "Transit", icon: "T", type: "EXPENSE" },
+      GROCERIES: { label: "Groceries", short: "Market", icon: "G", type: "EXPENSE" },
+      HOUSING: { label: "Rent & Utilities", short: "Home", icon: "H", type: "EXPENSE" },
+      HEALTH: { label: "Health & Wellness", short: "Health", icon: "+", type: "EXPENSE" },
+      TECH: { label: "Software & Gear", short: "Tech", icon: "S", type: "EXPENSE" },
+      LEISURE: { label: "Leisure", short: "Fun", icon: "L", type: "EXPENSE" },
+      SALARY: { label: "Salary", short: "Salary", icon: "↑", type: "INCOME" },
+      FREELANCE: { label: "Freelance", short: "Client", icon: "★", type: "INCOME" },
+      OTHER: { label: "Other", short: "Other", icon: "•", type: "BOTH" }
+    };
+
+    const DEFAULT_RATES = { USD: 1, VND: 25400, EUR: 0.92, JPY: 152, SGD: 1.34, AUD: 1.53 };
+
+    const SAMPLE_RECEIPTS = {
+      coffee: "HIGHLANDS COFFEE\n123 Tran Nao, An Khanh\nFreeze Tra Xanh     55.000\nBanh Mi             14.000\nTong cong:          69.000 VND",
+      cloud: "Google Workspace\nInvoice #4421\nSubtotal: $6.00\nTotal Amount Due: $7.20 USD",
+      market: "WINMART+ AN KHANH\nSua tuoi TH         36.000\nRau cai xanh        18.000\nTrung ga ta         42.000\nThanh toan:         96.000 VND"
+    };
+
+    function seedTransactions() {
+      const now = Date.now();
+      const day = 86400000;
+      return [
+        { id: 1, merchant: "Salary — Tech Studio", amount: 18500000, currency: "VND", type: "INCOME", category: "SALARY", date: now - 8 * day, note: "Monthly paycheck", scanned: false },
+        { id: 2, merchant: "Highlands Coffee", amount: 69000, currency: "VND", type: "EXPENSE", category: "FOOD", date: now, note: "Freeze Trà Xanh & Bánh Mì", scanned: true },
+        { id: 3, merchant: "WinMart+ An Khánh", amount: 428000, currency: "VND", type: "EXPENSE", category: "GROCERIES", date: now - 1 * day, note: "Weekly fresh produce", scanned: true },
+        { id: 4, merchant: "GrabCar", amount: 112000, currency: "VND", type: "EXPENSE", category: "TRANSPORT", date: now - 2 * day, note: "Morning commute", scanned: false },
+        { id: 5, merchant: "Google Workspace", amount: 7.20, currency: "USD", type: "EXPENSE", category: "TECH", date: now - 3 * day, note: "Personal cloud & domain", scanned: false },
+        { id: 6, merchant: "Phở Thìn 13 Lò Đúc", amount: 180000, currency: "VND", type: "EXPENSE", category: "FOOD", date: now - 4 * day, note: "Dinner with friends", scanned: false },
+        { id: 7, merchant: "Electricity & Fiber", amount: 1240000, currency: "VND", type: "EXPENSE", category: "HOUSING", date: now - 5 * day, note: "Monthly utilities", scanned: false },
+        { id: 8, merchant: "California Fitness", amount: 850000, currency: "VND", type: "EXPENSE", category: "HEALTH", date: now - 6 * day, note: "Gym membership", scanned: false },
+        { id: 9, merchant: "UI Audit Mini-Project", amount: 120, currency: "USD", type: "INCOME", category: "FREELANCE", date: now - 7 * day, note: "Weekend side gig", scanned: false }
+      ];
+    }
+
+    const STORAGE_KEY = "finsnap_preview_state_v1";
+
+    let state = loadState();
+    let currentTab = "overview";
+    let activityFilter = "ALL";
+    let activityQuery = "";
+    let convAmount = "100";
+    let convFrom = "USD";
+    let convTo = "VND";
+    let addDraft = null;
+    let searchTimer = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return {
+        transactions: seedTransactions(),
+        rates: { ...DEFAULT_RATES },
+        lastSync: 0,
+        settings: { defaultCurrency: "VND", budgetUsd: 600, darkMode: false, biometricLock: false }
+      };
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    function convert(amount, from, to) {
+      if (from === to) return amount;
+      const fromRate = state.rates[from] || 1;
+      const toRate = state.rates[to] || 1;
+      return (amount / fromRate) * toRate;
+    }
+
+    function fmtMoney(amount, code, showSign = false) {
+      const c = CURRENCIES[code] || CURRENCIES.VND;
+      const num = Math.abs(amount).toLocaleString("en-US", {
+        minimumFractionDigits: c.decimals,
+        maximumFractionDigits: c.decimals
+      });
+      const sign = amount < 0 ? "-" : (showSign && amount > 0 ? "+" : "");
+      return code === "VND" ? `${sign}${num} ${c.symbol}` : `${sign}${c.symbol}${num}`;
+    }
+
+    function fmtCompact(amount, code) {
+      const c = CURRENCIES[code] || CURRENCIES.VND;
+      const abs = Math.abs(amount);
+      const sign = amount < 0 ? "-" : "";
+      if (code === "VND" && abs >= 1_000_000) return `${sign}${(abs / 1_000_000).toFixed(1)}M ₫`;
+      if (code === "VND" && abs >= 1_000) return `${sign}${Math.round(abs / 1_000)}k ₫`;
+      if (abs >= 1_000) return `${sign}${c.symbol}${(abs / 1_000).toFixed(1)}k`;
+      return fmtMoney(amount, code);
+    }
+
+    function fmtShortDate(ms) {
+      return new Date(ms).toLocaleDateString("en-US", { day: "2-digit", month: "short" });
+    }
+
+    function fmtSyncTime(ms) {
+      if (!ms) return "Using offline defaults";
+      return "Synced " + new Date(ms).toLocaleString("en-US", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[s]));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute("data-theme", state.settings.darkMode ? "dark" : "light");
+      const badge = document.getElementById("theme-badge");
+      if (badge) badge.textContent = state.settings.darkMode ? "Dark" : "Light";
+    }
+
+    function toggleTheme() {
+      state.settings.darkMode = !state.settings.darkMode;
+      saveState();
+      applyTheme();
+      if (currentTab === "settings") render();
+    }
+
+    function resetSeedData() {
+      state.transactions = seedTransactions();
+      state.settings = { defaultCurrency: "VND", budgetUsd: 600, darkMode: state.settings.darkMode, biometricLock: false };
+      saveState();
+      toast("Sample ledger restored");
+      render();
+    }
+
+    async function fetchLiveRates() {
+      toast("Fetching rates from open.er-api.com...");
+      try {
+        const res = await fetch("https://open.er-api.com/v6/latest/USD");
+        const data = await res.json();
+        if (data && data.rates) {
+          Object.keys(CURRENCIES).forEach(code => {
+            if (data.rates[code]) state.rates[code] = data.rates[code];
+          });
+          state.lastSync = Date.now();
+          saveState();
+          toast("Live exchange rates updated");
+          render();
+        }
+      } catch (_) {
+        toast("Offline — keeping cached rates");
+      }
+    }
+
+    function computeSummary() {
+      const cur = state.settings.defaultCurrency;
+      let totalIncome = 0, totalExpense = 0;
+      const catTotals = {};
+      const dailyTotals = {};
+
+      state.transactions.forEach(tx => {
+        const val = convert(tx.amount, tx.currency, cur);
+        if (tx.type === "INCOME") totalIncome += val;
+        else {
+          totalExpense += val;
+          catTotals[tx.category] = (catTotals[tx.category] || 0) + val;
+          const d = new Date(tx.date).getDate();
+          dailyTotals[d] = (dailyTotals[d] || 0) + val;
+        }
+      });
+
+      const budgetLimit = convert(state.settings.budgetUsd, "USD", cur);
+      const breakdown = Object.entries(catTotals)
+        .sort((a, b) => b[1] - a[1])
+        .map(([cat, total]) => ({ cat, total, share: totalExpense > 0 ? total / totalExpense : 0 }));
+      const trend = Object.entries(dailyTotals)
+        .sort((a, b) => Number(a[0]) - Number(b[0]))
+        .slice(-7)
+        .map(([day, total]) => ({ day, total }));
+      const recent = [...state.transactions].sort((a, b) => b.date - a.date).slice(0, 5);
+
+      return { cur, totalIncome, totalExpense, netBalance: totalIncome - totalExpense, budgetLimit, ratio: budgetLimit > 0 ? totalExpense / budgetLimit : 0, breakdown, trend, recent };
+    }
+
+    function navigate(tab, opts = {}) {
+      currentTab = tab;
+      document.getElementById("nav-bar").style.display = tab === "add" ? "none" : "flex";
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      if (tab === "add") {
+        if (opts.editId) {
+          const existing = state.transactions.find(t => t.id === opts.editId);
+          addDraft = { ...existing, amountText: String(existing.amount), isExisting: true, scanMsg: null };
+        } else {
+          addDraft = {
+            id: 0, merchant: "", amountText: "", currency: state.settings.defaultCurrency,
+            type: "EXPENSE", category: "FOOD", date: Date.now(), note: "", scanned: false,
+            isExisting: false, scanMsg: null, showOcr: !!opts.scan
+          };
+        }
+      }
+      render();
+      document.getElementById("screen").scrollTop = 0;
+    }
+
+    function renderTxRow(tx) {
+      const cat = CATEGORIES[tx.category] || CATEGORIES.OTHER;
+      const isIncome = tx.type === "INCOME";
+      const amtStr = fmtMoney(isIncome ? tx.amount : -tx.amount, tx.currency, isIncome);
+      return `
+        <div class="tx-row" onclick="navigate('add', { editId: ${tx.id} })">
+          <div class="tx-badge ${isIncome ? "income" : ""}">${cat.icon}</div>
+          <div class="tx-info">
+            <div class="tx-merchant">
+              <span>${escapeHtml(tx.merchant)}</span>
+              ${tx.scanned ? '<span class="scan-dot">OCR</span>' : ""}
+            </div>
+            <div class="tx-meta">${cat.short} · ${fmtShortDate(tx.date)}</div>
+          </div>
+          <div class="tx-amount tnum ${isIncome ? "income-text" : ""}">${amtStr}</div>
+        </div>
+      `;
+    }
+
+    function renderOverview(s) {
+      const pct = Math.round(s.ratio * 100);
+      const fillPct = Math.min(100, Math.max(0, pct));
+      const meterColor = s.ratio >= 1 ? "var(--expense)" : s.ratio >= 0.8 ? "var(--warning)" : "var(--primary)";
+      const meterTextCls = s.ratio >= 1 ? "expense-text" : s.ratio >= 0.8 ? "warning-text" : "primary-text";
+      const maxDay = Math.max(...s.trend.map(p => p.total), 1);
+
+      return `
+        <div class="screen-header">
+          <div>
+            <div class="screen-title">FinSnap</div>
+            <div class="screen-subtitle">${fmtSyncTime(state.lastSync)}</div>
+          </div>
+          <button class="pill-outline-btn" onclick="fetchLiveRates()">↻ ${s.cur}</button>
+        </div>
+
+        <div class="hero-panel">
+          <div class="label-muted">Net Balance</div>
+          <div class="hero-balance tnum">${fmtMoney(s.netBalance, s.cur)}</div>
+          <div class="divider"></div>
+          <div class="metrics-row">
+            <div>
+              <div class="label-muted">Income</div>
+              <div class="metric-val tnum income-text">${fmtCompact(s.totalIncome, s.cur)}</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="label-muted">Spent</div>
+              <div class="metric-val tnum expense-text">${fmtCompact(s.totalExpense, s.cur)}</div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn-primary" onclick="navigate('add', { scan: true })">Scan receipt</button>
+            <button class="btn-secondary" onclick="navigate('add')">+ Add entry</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Monthly Budget</span>
+            <span class="tnum ${meterTextCls}" style="font-size:13px; font-weight:600;">${pct}% used</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${fillPct}%; background:${meterColor};"></div>
+          </div>
+          <div class="label-muted tnum">${fmtCompact(s.totalExpense, s.cur)} of ${fmtCompact(s.budgetLimit, s.cur)}</div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Daily Spending</span>
+            <span class="tnum expense-text" style="font-size:13px; font-weight:600;">${fmtCompact(s.totalExpense, s.cur)}</span>
+          </div>
+          ${s.trend.length ? `
+            <div class="chart-bars">
+              ${s.trend.map(p => {
+                const h = Math.max(8, Math.round((p.total / maxDay) * 100));
+                return `
+                  <div class="bar-slot" title="Day ${p.day}: ${fmtCompact(p.total, s.cur)}">
+                    <div class="bar-track"><div class="bar-fill" style="height:${h}%;"></div></div>
+                    <div class="bar-label tnum">${p.day}</div>
+                  </div>`;
+              }).join("")}
+            </div>` : `<div class="label-muted" style="text-align:center; padding:24px 0;">No expense trend yet</div>`}
+        </div>
+
+        <div class="section-head">
+          <h2>Recent Activity</h2>
+          <button class="text-link" onclick="navigate('activity')">See all</button>
+        </div>
+
+        ${s.recent.length ? `<div class="ledger">${s.recent.map(renderTxRow).join("")}</div>` : `
+          <div class="panel empty-state">
+            <h3>Quiet ledger</h3>
+            <p>Tap Scan or Add above to record your first entry.</p>
+            <button class="btn-primary" style="padding:0 20px;" onclick="navigate('add')">Add transaction</button>
+          </div>`}
+      `;
+    }
+
+    function renderActivity() {
+      const q = activityQuery.trim().toLowerCase();
+      const filtered = [...state.transactions]
+        .sort((a, b) => b.date - a.date)
+        .filter(tx => {
+          const okFilter = activityFilter === "ALL" || tx.type === activityFilter;
+          const cat = CATEGORIES[tx.category]?.label.toLowerCase() || "";
+          const okQuery = !q || tx.merchant.toLowerCase().includes(q) || cat.includes(q) || (tx.note || "").toLowerCase().includes(q);
+          return okFilter && okQuery;
+        });
+
+      return `
+        <div class="screen-header">
+          <div class="screen-title">Activity</div>
+          <button class="pill-outline-btn" onclick="navigate('add')">+ New</button>
+        </div>
+        <input class="input" id="search-input" type="text" placeholder="Search merchant, category, or note" value="${escapeHtml(activityQuery)}" oninput="onSearchInput(this.value)" />
+        <div class="chip-row">
+          ${[["ALL", "All"], ["EXPENSE", "Expenses"], ["INCOME", "Income"]].map(([k, l]) =>
+            `<button class="chip ${activityFilter === k ? "active" : ""}" onclick="setFilter('${k}')">${l}</button>`
+          ).join("")}
+        </div>
+        ${filtered.length ? `<div class="ledger">${filtered.map(renderTxRow).join("")}</div>` : `
+          <div class="panel empty-state">
+            <h3>No matching entries</h3>
+            <p>Try another keyword or add a new transaction.</p>
+            <button class="btn-primary" style="padding:0 20px;" onclick="navigate('add')">Add entry</button>
+          </div>`}
+      `;
+    }
+
+    function onSearchInput(val) {
+      activityQuery = val;
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        const pos = document.getElementById("search-input")?.selectionStart || val.length;
+        render();
+        const input = document.getElementById("search-input");
+        if (input) { input.focus(); input.setSelectionRange(pos, pos); }
+      }, 180);
+    }
+
+    function setFilter(f) {
+      activityFilter = f;
+      render();
+    }
+
+    /* Mirrors ReceiptParser.kt heuristic logic */
+    function parseReceiptText(raw) {
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(l => l.length >= 2);
+      const lower = raw.toLowerCase();
+      let currency = "VND";
+      if (lower.includes("vnd") || lower.includes("vnđ") || lower.includes("₫")) currency = "VND";
+      else if (lower.includes("eur") || lower.includes("€")) currency = "EUR";
+      else if (lower.includes("jpy") || lower.includes("¥")) currency = "JPY";
+      else if (lower.includes("usd") || lower.includes("$")) currency = "USD";
+
+      const merchant = lines.find(l => /[a-zA-Z]/.test(l) && !/receipt|hoa don/i.test(l))?.slice(0, 40) || "";
+      const kws = ["tong cong", "tổng cộng", "thanh toan", "thanh toán", "total", "amount due"];
+      const regex = /(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d{1,2})?)/g;
+
+      const extractNums = line => {
+        const matches = line.match(regex) || [];
+        return matches.map(m => {
+          const norm = (currency === "VND" || currency === "JPY") ? m.replace(/[.,]/g, "") : m.replace(/,/g, "");
+          return parseFloat(norm);
+        }).filter(n => !Number.isNaN(n) && n > 0);
+      };
+
+      const totalNums = lines.filter(l => kws.some(k => l.toLowerCase().includes(k))).flatMap(extractNums);
+      const allNums = lines.flatMap(extractNums);
+      const amount = totalNums.length ? Math.max(...totalNums) : (allNums.length ? Math.max(...allNums) : null);
+
+      let category = "OTHER";
+      if (/coffee|cafe|tea|pho|phở|banh mi|restaurant/.test(lower)) category = "FOOD";
+      else if (/winmart|mart|coop|market|grocery/.test(lower)) category = "GROCERIES";
+      else if (/grab|taxi|fuel|petrol/.test(lower)) category = "TRANSPORT";
+      else if (/google|workspace|cloud|software|apple/.test(lower)) category = "TECH";
+      else if (/gym|fitness|clinic|pharmacy/.test(lower)) category = "HEALTH";
+
+      return { merchant, amount, currency, category };
+    }
+
+    function applySampleReceipt(key) {
+      const parsed = parseReceiptText(SAMPLE_RECEIPTS[key]);
+      addDraft.merchant = parsed.merchant;
+      addDraft.amountText = parsed.amount !== null ? String(parsed.amount) : "";
+      addDraft.currency = parsed.currency;
+      addDraft.category = parsed.category;
+      addDraft.type = "EXPENSE";
+      addDraft.scanned = true;
+      addDraft.scanMsg = "Receipt parsed — verify amount before saving.";
+      render();
+    }
+
+    function renderAdd() {
+      const d = addDraft;
+      const catList = Object.entries(CATEGORIES).filter(([_, c]) => c.type === "BOTH" || c.type === d.type);
+      return `
+        <div class="screen-header">
+          <button class="pill-outline-btn" onclick="navigate('overview')">← Back</button>
+          <div style="font-size:16px; font-weight:600;">${d.isExisting ? "Edit Entry" : "New Entry"}</div>
+          ${d.isExisting
+            ? `<button class="pill-outline-btn expense-text" onclick="deleteDraft()">Delete</button>`
+            : `<span style="width:60px;"></span>`}
+        </div>
+
+        <div class="ocr-box">
+          <div class="ocr-box-title">On-device ML Kit Receipt OCR (Try sample receipt)</div>
+          <div class="chip-row" style="margin-bottom:0;">
+            <button class="chip" onclick="applySampleReceipt('coffee')">Highlands (VND)</button>
+            <button class="chip" onclick="applySampleReceipt('market')">WinMart+ (VND)</button>
+            <button class="chip" onclick="applySampleReceipt('cloud')">Google Cloud (USD)</button>
+          </div>
+        </div>
+
+        ${d.scanMsg ? `<div class="scan-banner">${d.scanMsg}</div>` : ""}
+
+        <div class="segmented">
+          <button class="seg-btn ${d.type === "EXPENSE" ? "active" : ""}" onclick="setDraftType('EXPENSE')">Expense</button>
+          <button class="seg-btn ${d.type === "INCOME" ? "active" : ""}" onclick="setDraftType('INCOME')">Income</button>
+        </div>
+
+        <label class="label-muted">Amount (${d.currency})</label>
+        <input class="input tnum" type="number" step="any" placeholder="0" value="${escapeHtml(d.amountText)}" oninput="addDraft.amountText = this.value" />
+
+        <div class="chip-row">
+          ${Object.values(CURRENCIES).map(c =>
+            `<button class="chip ${d.currency === c.code ? "active" : ""}" onclick="addDraft.currency='${c.code}'; render();">${c.code} (${c.symbol})</button>`
+          ).join("")}
+        </div>
+
+        <label class="label-muted">Merchant / Title</label>
+        <input class="input" type="text" placeholder="e.g. Highlands Coffee" value="${escapeHtml(d.merchant)}" oninput="addDraft.merchant = this.value" />
+
+        <label class="label-muted" style="display:block; margin-bottom:6px;">Category</label>
+        <div class="chip-row">
+          ${catList.map(([k, c]) =>
+            `<button class="chip ${d.category === k ? "active" : ""}" onclick="addDraft.category='${k}'; render();">${c.short}</button>`
+          ).join("")}
+        </div>
+
+        <label class="label-muted">Note (optional)</label>
+        <input class="input" type="text" placeholder="Add a short note" value="${escapeHtml(d.note || "")}" oninput="addDraft.note = this.value" />
+
+        <button class="btn-primary" style="width:100%; height:48px; margin-top:8px;" onclick="saveDraft()">
+          ${d.isExisting ? "Save changes" : "Save transaction"}
+        </button>
+      `;
+    }
+
+    function setDraftType(t) {
+      addDraft.type = t;
+      addDraft.category = t === "EXPENSE" ? "FOOD" : "SALARY";
+      render();
+    }
+
+    function saveDraft() {
+      const merchant = addDraft.merchant.trim();
+      const amount = parseFloat(String(addDraft.amountText).replace(/,/g, ""));
+      if (!merchant) return toast("Enter a merchant or title");
+      if (!amount || amount <= 0) return toast("Enter a valid positive amount");
+
+      if (addDraft.isExisting) {
+        const idx = state.transactions.findIndex(t => t.id === addDraft.id);
+        if (idx >= 0) {
+          state.transactions[idx] = { ...state.transactions[idx], merchant, amount, currency: addDraft.currency, type: addDraft.type, category: addDraft.category, note: addDraft.note.trim(), scanned: addDraft.scanned };
+        }
+        toast("Entry updated");
+      } else {
+        const nextId = Math.max(0, ...state.transactions.map(t => t.id)) + 1;
+        state.transactions.unshift({ id: nextId, merchant, amount, currency: addDraft.currency, type: addDraft.type, category: addDraft.category, date: Date.now(), note: addDraft.note.trim(), scanned: addDraft.scanned });
+        toast("Transaction saved");
+      }
+      saveState();
+      navigate("overview");
+    }
+
+    function deleteDraft() {
+      state.transactions = state.transactions.filter(t => t.id !== addDraft.id);
+      saveState();
+      toast("Entry deleted");
+      navigate("activity");
+    }
+
+    function renderBudget(s) {
+      const converted = convert(parseFloat(convAmount) || 0, convFrom, convTo);
+      return `
+        <div class="screen-header"><div class="screen-title">Budget &amp; FX</div></div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Monthly Spending Limit</span>
+            <span class="tnum primary-text" style="font-size:13px; font-weight:600;">${fmtCompact(s.budgetLimit, s.cur)}</span>
+          </div>
+          <input type="range" min="100" max="3000" step="50" value="${state.settings.budgetUsd}" oninput="updateBudget(this.value)" />
+          <div class="label-muted tnum">Spent so far: ${fmtCompact(s.totalExpense, s.cur)} (anchored at $${state.settings.budgetUsd} USD)</div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title" style="margin-bottom:12px;">Spending by Category</div>
+          ${s.breakdown.length ? s.breakdown.map(b => `
+            <div style="margin-bottom:10px;">
+              <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px;">
+                <span>${CATEGORIES[b.cat]?.label || b.cat}</span>
+                <span class="tnum label-muted">${Math.round(b.share * 100)}% · ${fmtCompact(b.total, s.cur)}</span>
+              </div>
+              <div class="progress-track" style="height:6px; margin-bottom:0;">
+                <div class="progress-fill" style="width:${Math.round(b.share * 100)}%;"></div>
+              </div>
+            </div>`).join("") : `<div class="label-muted">No expenses yet.</div>`}
+        </div>
+
+        <div class="panel">
+          <div class="panel-title" style="margin-bottom:4px;">Live Currency Converter</div>
+          <div class="label-muted" style="margin-bottom:10px;">${fmtSyncTime(state.lastSync)} · Rates by ExchangeRate-API</div>
+          <input class="input tnum" type="number" step="any" value="${escapeHtml(convAmount)}" oninput="convAmount=this.value; updateConvOutput();" />
+          <div class="chip-row">
+            ${Object.keys(CURRENCIES).map(c =>
+              `<button class="chip ${convFrom === c ? "active" : ""}" onclick="convFrom='${c}'; render();">${c}</button>`
+            ).join("")}
+          </div>
+          <div class="divider"></div>
+          <div class="label-muted" style="margin-bottom:6px;">Convert to</div>
+          <div class="chip-row">
+            ${Object.keys(CURRENCIES).map(c =>
+              `<button class="chip ${convTo === c ? "active" : ""}" onclick="convTo='${c}'; render();">${c}</button>`
+            ).join("")}
+          </div>
+          <div id="conv-output" class="tnum primary-text" style="font-size:22px; font-weight:700; margin-top:4px;">${fmtMoney(converted, convTo)}</div>
+        </div>
+      `;
+    }
+
+    function updateBudget(val) {
+      state.settings.budgetUsd = Number(val);
+      saveState();
+      render();
+    }
+
+    function updateConvOutput() {
+      const out = document.getElementById("conv-output");
+      if (out) out.textContent = fmtMoney(convert(parseFloat(convAmount) || 0, convFrom, convTo), convTo);
+    }
+
+    function renderSettings() {
+      return `
+        <div class="screen-header"><div class="screen-title">Settings</div></div>
+
+        <div class="panel">
+          <div class="panel-title" style="margin-bottom:10px;">Display Currency</div>
+          <div class="chip-row" style="margin-bottom:0;">
+            ${Object.values(CURRENCIES).map(c =>
+              `<button class="chip ${state.settings.defaultCurrency === c.code ? "active" : ""}" onclick="setCurrency('${c.code}')">${c.code} (${c.symbol})</button>`
+            ).join("")}
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title" style="margin-bottom:10px;">Appearance</div>
+          <div class="chip-row" style="margin-bottom:0;">
+            <button class="chip ${!state.settings.darkMode ? "active" : ""}" onclick="state.settings.darkMode=false; saveState(); applyTheme(); render();">Light</button>
+            <button class="chip ${state.settings.darkMode ? "active" : ""}" onclick="state.settings.darkMode=true; saveState(); applyTheme(); render();">Dark</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+            <div>
+              <div class="panel-title">Biometric App Lock</div>
+              <div class="label-muted">Preview lock screen overlay</div>
+            </div>
+            <button class="pill-outline-btn" onclick="triggerLockPreview()">Test lock</button>
+          </div>
+          <div class="divider"></div>
+          <div class="panel-title">Offline Exchange Rates</div>
+          <div class="label-muted" style="margin:2px 0 12px;">${fmtSyncTime(state.lastSync)}</div>
+          <div class="btn-row">
+            <button class="btn-secondary" onclick="fetchLiveRates()">Sync FX</button>
+            <button class="btn-primary" onclick="exportCsv()">Export CSV</button>
+          </div>
+        </div>
+
+        <div class="label-muted" style="padding:4px 4px 16px;">
+          FinSnap v1.0 · Interactive UI Preview · Rates by ExchangeRate-API
+        </div>
+      `;
+    }
+
+    function setCurrency(code) {
+      state.settings.defaultCurrency = code;
+      saveState();
+      render();
+    }
+
+    function triggerLockPreview() {
+      document.getElementById("lock-overlay").style.display = "flex";
+    }
+
+    function unlockApp() {
+      document.getElementById("lock-overlay").style.display = "none";
+      toast("Unlocked");
+    }
+
+    function exportCsv() {
+      const header = "ID,Date,Merchant,Type,Category,Amount,Currency,ScannedFromReceipt,Note";
+      const rows = state.transactions.map(t => {
+        const date = new Date(t.date).toISOString().slice(0, 10);
+        const esc = v => `"${String(v || "").replace(/"/g, '""')}"`;
+        return [t.id, date, esc(t.merchant), t.type, CATEGORIES[t.category]?.label || t.category, t.amount, t.currency, t.scanned, esc(t.note)].join(",");
+      });
+      const blob = new Blob([[header, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "finsnap-ledger.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      toast("Downloaded finsnap-ledger.csv");
+    }
+
+    function render() {
+      const s = computeSummary();
+      const el = document.getElementById("screen");
+      if (currentTab === "overview") el.innerHTML = renderOverview(s);
+      else if (currentTab === "activity") el.innerHTML = renderActivity();
+      else if (currentTab === "add") el.innerHTML = renderAdd();
+      else if (currentTab === "budget") el.innerHTML = renderBudget(s);
+      else if (currentTab === "settings") el.innerHTML = renderSettings();
+    }
+
+    function tickClock() {
+      const now = new Date();
+      document.getElementById("clock").textContent = now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    applyTheme();
+    tickClock();
+    setInterval(tickClock, 30000);
+    render();
+  </script>
+</body>
+</html>

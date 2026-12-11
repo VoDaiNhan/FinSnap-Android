@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">FinSnap</string>
+    <string name="attribution_rates">Rates by ExchangeRate-API</string>
+</resources>
